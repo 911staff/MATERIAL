@@ -82,6 +82,14 @@ input:focus,select:focus{border-color:var(--accent);}
 .actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:6px;}
 .overlay{position:fixed;inset:0;background:rgba(10,10,10,.78);display:flex;align-items:center;justify-content:center;z-index:1000;}
 .overlay.hidden{display:none;}
+.stbanner{display:flex;align-items:center;gap:10px;flex-wrap:wrap;border-radius:10px;padding:10px 14px;margin:0 0 12px;font-size:13px;line-height:1.4;}
+.stbanner.pend{background:#3a2f06;border:1px solid var(--accent);color:var(--accent);}
+.stbanner.ok{background:#12301a;border:1px solid #3fb950;color:#7ee787;}
+.stbanner .tx{flex:1;min-width:180px;color:var(--ink);}
+.stbanner .tx b{color:inherit;}
+.stbanner.hidden{display:none;}
+#faltaTa{width:100%;min-height:90px;box-sizing:border-box;border:1px solid var(--light-line);border-radius:8px;padding:9px 10px;font:inherit;font-size:13px;margin:6px 0 14px;resize:vertical;}
+.pst{font-size:11px;color:var(--light-muted);display:block;}
 .overlay-box{background:var(--light-panel);border:1px solid var(--light-line);border-radius:14px;padding:30px 30px 26px;width:480px;max-width:92vw;max-height:82vh;overflow:auto;color:var(--light-ink);box-shadow:0 24px 70px rgba(0,0,0,.4);}
 .overlay-logo{display:block;max-width:150px;margin:0 auto 18px;}
 .overlay-box h2{font-family:var(--serif);font-weight:400;font-size:20px;margin:0 0 4px;text-align:center;}
@@ -168,10 +176,17 @@ input.up{text-transform:uppercase}
  <div class="overlay-footer"><button class="smallbtn" onclick="closeOverlay()">Seguir sin guardar</button></div>
 </div></div>
 <div class="toast" id="toast"></div>
+<div class="overlay hidden" id="faltaOverlay"><div class="overlay-box">
+ <h2 id="faltaTitle">¿Está terminado?</h2>
+ <div class="sub2" id="faltaSub">Apunta qué falta para que la próxima vez lo veas nada más abrir, sin repasar las categorías.</div>
+ <textarea id="faltaTa" maxlength="500" placeholder="Ej. Falta contar los frigoríficos y la moqueta del almacén"></textarea>
+ <div class="overlay-footer" id="faltaBtns" style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap"></div>
+</div></div>
 
 <div class="wrap">
  <div class="titlerow"><img id="brandLogo" alt="911 Staff"><h1>MATERIAL montaje</h1>
   <input type="text" id="projName" placeholder="Nombre del proyecto (ej. Feria Zaragoza)"></div>
+ <div class="stbanner pend hidden" id="stBanner"></div>
  <div class="sub">Toca un material para añadirlo (si lo vuelves a tocar suma una unidad). En cada línea cambias cantidad y opciones y, si quieres, escribes la <b>ubicación</b> a mano; si la dejas vacía sale vacía en la hoja. Solo se imprime lo que añadas.</div>
  <div class="projectbar">
   <button class="smallbtn" onclick="openProjectPicker()">📁 Mis proyectos</button>
@@ -256,10 +271,10 @@ const MOQ_ITEM=ITEM['moq_moqueta'],FLEJE=ITEM['moq_fleje'],CINTA=ITEM['moq_cinta
 
 // ===================== ESTADO =====================
 const live=()=>lines.filter(l=>!l.rm);
-let fotoToken='',fotoN=0,fotos=[];let unknownLines=[];let lines=[];let activeTab='alu';let nextId=1;
+let doneFlag=false,falta='';let fotoToken='',fotoN=0,fotos=[];let unknownLines=[];let lines=[];let activeTab='alu';let nextId=1;
 const lid=()=>'l'+(nextId++)+Math.random().toString(36).slice(2,5);
 function defOpts(it){const o={};itemOpts(it).forEach(op=>{if(op.type==='chk')o[op.k]=false;else o[op.k]=op.blank?'':optVals(op,o)[0];});return o;}
-function getState(){return {name:$('projName').value,stand:$('fStand').value,pabellon:$('fPabellon').value,calle:$('fCalle').value,lines,unknown:unknownLines,fotoToken,fotoN};}
+function getState(){return {name:$('projName').value,stand:$('fStand').value,pabellon:$('fPabellon').value,calle:$('fCalle').value,lines,unknown:unknownLines,fotoToken,fotoN,done:doneFlag,falta};}
 function serialize(){return JSON.stringify(getState());}
 function applyState(str){
   let s={};try{s=JSON.parse(str||'{}')||{};}catch(e){}
@@ -270,7 +285,8 @@ function applyState(str){
     return Object.assign({},l,{id:l.id||lid(),o:Object.assign(defOpts(it),l.o&&typeof l.o==='object'?l.o:{}),q:l.q==null?'':l.q,loc:l.loc||''});});
   if(raw.length-lines.length>0)showToast((raw.length-lines.length)+' línea(s) de un material que ya no existe se han apartado (no se imprimen).',true);
   fotoToken=/^[a-f0-9]{32}$/.test(s.fotoToken||'')?s.fotoToken:'';fotoN=+s.fotoN||0;fotos=[];
-  syncMoqueta();renderAll();renderFotos();if(fotoToken&&!VIEWER)loadFotos();
+  doneFlag=!!s.done;falta=String(s.falta||'').slice(0,500);
+  syncMoqueta();renderAll();renderFotos();renderBanner();if(fotoToken&&!VIEWER)loadFotos();
 }
 const hasMoq=()=>live().some(l=>l.item===MOQ_ITEM.id);
 // Si hay moqueta, siempre van fleje y cinta. Sin moqueta, desaparecen los añadidos automáticamente.
@@ -654,7 +670,34 @@ let draftTimer=null;
 let _pq=null;
 function onChange(){if(VIEWER)return;try{const k=hasPerfQR();if(_pq!==null&&k!==_pq&&!fotoBusy)renderFotos();_pq=k;}catch(e){}clearTimeout(draftTimer);draftTimer=setTimeout(()=>{try{localStorage.setItem(DRAFT_KEY,serialize());}catch(e){}},500);}
 function projectNameFallback(){const f=[$('fStand').value,$('fPabellon').value,$('fCalle').value].map(x=>x.trim()).filter(Boolean).join(' ');return $('projName').value.trim()||f||('Material '+new Date().toLocaleString('es-ES'));}
+function renderBanner(){
+  const b=$('stBanner');if(!b)return;if(VIEWER){b.classList.add('hidden');return;}
+  b.classList.remove('hidden');
+  if(doneFlag){b.className='stbanner ok';b.innerHTML='<span class="tx"><b>✓ TERMINADO</b></span><button class="smallbtn" onclick="setDone(false)">Reabrir</button>';}
+  else{b.className='stbanner pend';b.innerHTML='<span class="tx"><b>⏳ SIN TERMINAR.</b> Falta: '+(falta.trim()?esc(falta.trim()):'<i>(sin indicar)</i>')+'</span><button class="smallbtn" onclick="editFalta()">✎ Qué falta</button><button class="smallbtn btn-primary" onclick="setDone(true)">✓ Marcar terminado</button>';}
+}
+function setDone(v){doneFlag=!!v;if(doneFlag)falta='';renderBanner();onChange();}
+function askFalta(forSave){
+  return new Promise(res=>{
+    const ov=$('faltaOverlay'),ta=$('faltaTa'),bt=$('faltaBtns');
+    $('faltaTitle').textContent=forSave?'Antes de guardar: ¿está terminado?':'¿Qué falta?';
+    ta.value=falta;bt.innerHTML='';ov.classList.remove('hidden');
+    const done=r=>{ov.classList.add('hidden');res(r);};
+    const mk=(t,cls,fn)=>{const b=document.createElement('button');b.className='smallbtn '+cls;b.textContent=t;b.onclick=fn;bt.appendChild(b);};
+    if(forSave){
+      mk('✓ Terminado, guardar','btn-primary',()=>done({done:true}));
+      mk('Guardar sin terminar','',()=>done({done:false,falta:ta.value.trim()}));
+      mk('Cancelar','',()=>done(null));
+    }else{
+      mk('Aceptar','btn-primary',()=>done({done:false,falta:ta.value.trim()}));
+      mk('Cancelar','',()=>done(null));
+    }
+    setTimeout(()=>ta.focus(),50);
+  });
+}
+async function editFalta(){const r=await askFalta(false);if(!r)return;doneFlag=false;falta=r.falta;renderBanner();onChange();}
 async function saveProject(silent){
+  if(!silent&&!VIEWER&&!doneFlag){const r=await askFalta(true);if(!r)return;if(r.done){doneFlag=true;falta='';}else{doneFlag=false;falta=r.falta;}renderBanner();onChange();}
   if(!sb){if(!silent)showToast('Sin conexión con la nube (Supabase no ha cargado).',true);return;}
   if(busy)return;const state=serialize();if(!currentProjectId&&silent)return;busy=true;
   try{const name=projectNameFallback();
@@ -683,6 +726,7 @@ function refreshProjectList(){
     data.forEach(row=>{
       const item=document.createElement('div');item.className='projitem';
       const nm=document.createElement('span');nm.className='pname';nm.textContent=row.name||'(sin nombre)';
+      try{const st=JSON.parse(row.state||'{}');const pst=document.createElement('span');pst.className='pst';pst.textContent=st.done?'✓ terminado':'⏳ sin terminar'+(st.falta?' · falta: '+st.falta:'');nm.appendChild(pst);}catch(e){}
       const dt=document.createElement('span');dt.className='pdate';dt.textContent=row.updated_at?new Date(row.updated_at).toLocaleString('es-ES'):'';
       const ob=document.createElement('button');ob.className='smallbtn';ob.textContent='Abrir';ob.onclick=()=>openProject(row);
       const db=document.createElement('button');db.className='smallbtn danger';db.textContent='Eliminar';let armed=false;
@@ -768,7 +812,7 @@ async function bootViewer(tok){
     g.globalCompositeOperation='source-in';g.fillStyle='#f5c518';g.fillRect(0,0,c.width,c.height);$('brandLogo').src=c.toDataURL('image/png');};
   img.src=LOGO_DATA;
   let draft=null;try{draft=localStorage.getItem(DRAFT_KEY);}catch(e){}
-  if(draft)applyState(draft);else{renderAll();renderFotos();}
+  if(draft)applyState(draft);else{renderAll();renderFotos();renderBanner();}
   openProjectPicker();
 })();
 </script>
