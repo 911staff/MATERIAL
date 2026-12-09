@@ -82,6 +82,7 @@ input:focus,select:focus{border-color:var(--accent);}
 .actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:6px;}
 .overlay{position:fixed;inset:0;background:rgba(10,10,10,.78);display:flex;align-items:center;justify-content:center;z-index:1000;}
 .overlay.hidden{display:none;}
+.ln .otxt{flex:1 1 150px;min-width:120px;max-width:220px;}
 .stbanner{display:flex;align-items:center;gap:10px;flex-wrap:wrap;border-radius:10px;padding:10px 14px;margin:0 0 12px;font-size:13px;line-height:1.4;}
 .stbanner.pend{background:#3a2f06;border:1px solid var(--accent);color:var(--accent);}
 .stbanner.ok{background:#12301a;border:1px solid #3fb950;color:#7ee787;}
@@ -222,6 +223,7 @@ const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;'
 const COL_MOQ=['Rojo','Azul eléctrico','Azul Ducados','Rosa','Amarilla','Naranja','Negra','Antracita','Chenel','Acero','Perla','Burdeos','Verde césped','Verde hoja','Verde billar','Morada','Beige'];
 const sel=(k,label,vals,extra)=>Object.assign({k,label,type:'sel',vals},extra||{});
 const chk=(k,label)=>({k,label,type:'chk'});
+const txt=(k,label)=>({k,label,type:'txt'});
 const CARAS=sel('caras','Caras',['1 cara','2 caras']);
 const N=a=>a.map(n=>({name:n}));
 const COLOR_BN=sel('color','Color',['Blanco','Negro']);
@@ -242,20 +244,22 @@ const CATS=[
   {title:'Cuadros',items:N(['Cuadro 2200 W','Cuadro 3300 W','Cuadro 4400 W','Cuadro 6600 W','Cuadro 10 kW','Cuadro 15 kW','Cuadro 20 kW'])},
   {title:'Tomas y conexiones',items:N(['Base doble','Base de enchufe 380 V','Salidas','Zetac 16 A','Zetac 32 A','Bornas de conexión'])},
   {title:'Focos y proyectores',items:N(['Proyectores brazo 50 W','Focos 200 W con anclaje a truss','Focos 200 W con anclaje a Maxum'])},
-  {title:'LED',items:N(['LED básico de stand','LED circular + transformador','LED horizontal + transformador','LED con mando y transformador'])},
+  {title:'LED',items:N(['LED básico de stand','LED circular + transformador','LED horizontal + transformador','LED con mando y transformador','Tira LED + mando y convertidor'])},
   {title:'Otros',items:N(['Sirgas','Canaletas']).concat([{name:'Canaletas Maxum',measure:{unit:'m',label:'Distancia'}}])}]},
  {id:'mam',name:'Mamparas',groups:[
   {title:'Maxum',items:[{name:'Mampara Maxum 2x1',opts:[CARAS,COLOR_BN,chk('rota','Rota para TV')]},
                    {name:'Mampara Maxum 1x1',opts:[CARAS,COLOR_BN,chk('rota','Rota para TV')]},
                    {name:'Cabecero 90x60 cm',opts:[COLOR_BN]}]},
-  {title:'Octanorm (siempre blanco)',items:[{name:'Mampara Octanorm 95x235',opts:[CARAS]},{name:'Mampara Octanorm 45x235',opts:[CARAS]}]}]},
+  {title:'Octanorm (siempre blanco)',items:[{name:'Mampara Octanorm 95x235',opts:[CARAS]},{name:'Mampara Octanorm 45x235',opts:[CARAS]}]},
+  {title:'Melamina',items:[{name:'Melaminas 16mm',opts:[txt('color','Color (varios…)')]}]}]},
  {id:'pue',name:'Puertas',groups:[{items:[
   {name:'Puerta Maxum',opts:[sel('color','Color',['Blanca','Negra']),sel('lado','Lado',['Izquierda','Derecha'])]},
   {name:'Puerta Maxum de cristal'}]}]},
  {id:'imp',name:'Impresión',showGrp:true,groups:[
-  {title:'Ecovinilo',items:N(['Vinilos Ecovinilo','Cartón pluma Ecovinilo'])},
-  {title:'Soluciones Gráficas Zaragoza',items:N(['Lonas tensadas','Vinilos'])}]},
- {id:'her',name:'Herramientas',groups:[{items:N(['Escalera','Escalera alta 4m','Andamio','Caladora','Sierra circular','Martillo','Pata de cabra'])}]},
+  {title:'Ecovinilo',items:N(['Vinilos Ecovinilo','Cartón pluma Ecovinilo']).concat([{name:'Cinta carrocero/moqueta',auto:true,hidden:true,noLoc:true}])},
+  {title:'Soluciones Gráficas Zaragoza',items:N(['Lonas tensadas','Vinilos']).concat([{name:'Carro con tuercas',auto:true,hidden:true,noLoc:true}])}]},
+ {id:'her',name:'Herramientas',groups:[{items:N(['Escalera','Escalera alta 4m','Andamio','Caladora','Sierra circular','Martillo','Pata de cabra']).concat([{name:'Atornillador',auto:true,hidden:true,noLoc:true}])},
+  {title:'Otros',items:[{name:'Pilas y tornillos + chapas de melamina',auto:true,hidden:true,noLoc:true}]}]},
  {id:'moq',name:'Moqueta',groups:[{items:[
   {name:'Moqueta',measure:{unit:'m²',label:'Metros'},opts:[sel('color','Color',COL_MOQ.concat(['Haya']),{blank:true})]},
   {name:'Fleje',auto:true,hidden:true,noLoc:true},
@@ -267,13 +271,20 @@ const ITEM={};CATS.forEach(c=>c.groups.forEach(g=>g.items.forEach(it=>ITEM[it.id
 const locOff=it=>!!(it.noLoc||CATS.find(c=>c.id===it.cat).noLoc);
 const itemOpts=it=>((it.noCatOpts?[]:(CATS.find(c=>c.id===it.cat).opts||[])).concat(it.opts||[]));
 const optVals=(op,o)=>typeof op.vals==='function'?op.vals(o):op.vals;
-const MOQ_ITEM=ITEM['moq_moqueta'],FLEJE=ITEM['moq_fleje'],CINTA=ITEM['moq_cinta'];
+const MOQ_ITEM=ITEM['moq_moqueta'];
+// Líneas automáticas: aparecen solas mientras haya alguno de los materiales que las provocan
+const AUTO_RULES=[
+ {label:'con moqueta',by:['moq_moqueta'],add:['moq_fleje','moq_cinta']},
+ {label:'con melaminas',by:['mam_melaminas_16mm'],add:['her_atornillador','her_pilas_y_tornillos_chapas_de_melamina']},
+ {label:'con lonas tensadas',by:['imp_lonas_tensadas'],add:['imp_carro_con_tuercas']},
+ {label:'con cartón pluma',by:['imp_carton_pluma_ecovinilo'],add:['imp_cinta_carrocero_moqueta']}];
+AUTO_RULES.forEach(r=>r.add.forEach(id=>{if(!ITEM[id])throw new Error('auto item '+id);ITEM[id].rule=r;}));
 
 // ===================== ESTADO =====================
 const live=()=>lines.filter(l=>!l.rm);
 let doneFlag=false,falta='';let fotoToken='',fotoN=0,fotos=[];let unknownLines=[];let lines=[];let activeTab='alu';let nextId=1;
 const lid=()=>'l'+(nextId++)+Math.random().toString(36).slice(2,5);
-function defOpts(it){const o={};itemOpts(it).forEach(op=>{if(op.type==='chk')o[op.k]=false;else o[op.k]=op.blank?'':optVals(op,o)[0];});return o;}
+function defOpts(it){const o={};itemOpts(it).forEach(op=>{if(op.type==='chk')o[op.k]=false;else if(op.type==='txt')o[op.k]='';else o[op.k]=op.blank?'':optVals(op,o)[0];});return o;}
 function getState(){return {name:$('projName').value,stand:$('fStand').value,pabellon:$('fPabellon').value,calle:$('fCalle').value,lines,unknown:unknownLines,fotoToken,fotoN,done:doneFlag,falta};}
 function serialize(){return JSON.stringify(getState());}
 function applyState(str){
@@ -286,16 +297,16 @@ function applyState(str){
   if(raw.length-lines.length>0)showToast((raw.length-lines.length)+' línea(s) de un material que ya no existe se han apartado (no se imprimen).',true);
   fotoToken=/^[a-f0-9]{32}$/.test(s.fotoToken||'')?s.fotoToken:'';fotoN=+s.fotoN||0;fotos=[];
   doneFlag=!!s.done;falta=String(s.falta||'').slice(0,500);
-  syncMoqueta();renderAll();renderFotos();renderBanner();if(fotoToken&&!VIEWER)loadFotos();
+  syncAuto();renderAll();renderFotos();renderBanner();if(fotoToken&&!VIEWER)loadFotos();
 }
-const hasMoq=()=>live().some(l=>l.item===MOQ_ITEM.id);
-// Si hay moqueta, siempre van fleje y cinta. Sin moqueta, desaparecen los añadidos automáticamente.
-function syncMoqueta(){
-  if(hasMoq()){
-    [FLEJE,CINTA].forEach(it=>{ if(!live().some(l=>l.item===it.id)) lines.push({id:lid(),item:it.id,q:'',o:{},loc:'',auto:true}); });
-  } else lines=lines.filter(l=>!(l.item===FLEJE.id||l.item===CINTA.id));
+function syncAuto(){
+  AUTO_RULES.forEach(r=>{
+    if(live().some(l=>r.by.includes(l.item))){
+      r.add.forEach(id=>{ if(!live().some(l=>l.item===id)) lines.push({id:lid(),item:id,q:'',o:{},loc:'',auto:true}); });
+    } else lines=lines.filter(l=>!r.add.includes(l.item));
+  });
 }
-const hasValidMoq=()=>live().some(l=>l.item===MOQ_ITEM.id&&validLine(l));
+const ruleValid=r=>live().some(l=>r.by.includes(l.item)&&validLine(l));
 function addItem(id){
   const it=ITEM[id];const d=defOpts(it);
   if(it.flag){const ex=live().find(l=>l.item===id);if(ex){ex.rm=true;}else lines.push({id:lid(),item:id,q:1,o:d,loc:'',auto:false});afterChange(it.cat);return;}
@@ -307,7 +318,7 @@ function addItem(id){
   afterChange(it.cat,it.measure?nl.id:null);
 }
 function afterChange(cat,focusId){
-  syncMoqueta();renderAll();onChange();
+  syncAuto();renderAll();onChange();
   if(focusId){const i=document.querySelector('[data-l="'+focusId+'"] .q input');if(i)i.focus();}
 }
 const L=id=>lines.find(l=>l.id===id);
@@ -316,6 +327,7 @@ function setQ(id,v){const l=L(id);l.q=v;const row=document.querySelector('[data-
 function setOpt(id,k,v){const l=L(id);l.o[k]=v;
   itemOpts(ITEM[l.item]).forEach(op=>{if(op.type==='sel'&&typeof op.vals==='function'&&!optVals(op,l.o).includes(l.o[op.k]))l.o[op.k]='';});
   afterChange(ITEM[l.item].cat);}
+function setOptTxt(id,k,v){L(id).o[k]=v;onChange();}
 function setOk(id,v){L(id).ok=!!v;const row=document.querySelector('[data-l="'+id+'"]');if(row)row.classList.toggle('okd',!!v);onChange();}
 function setLoc(id,v){L(id).loc=v;onChange();}
 function dupLine(id){const l=L(id),i=lines.indexOf(l);lines.splice(i+1,0,{id:lid(),item:l.item,q:l.q,o:Object.assign({},l.o),loc:'',auto:false,ok:false});afterChange(ITEM[l.item].cat);}
@@ -333,7 +345,8 @@ function lineHtml(l){
   else h+='<div class="q"><button onclick="qtyStep(\''+l.id+'\',-1)">−</button><input type="number" min="0" max="99999" step="1" value="'+esc(qv)+'" oninput="setQ(\''+l.id+'\',this.value)"><button onclick="qtyStep(\''+l.id+'\',1)">+</button></div>';
   h+='<div class="nm">'+esc(it.name)+(CATS.find(c=>c.id===it.cat).showGrp?'<small>'+esc(it.grp)+'</small>':'')+'</div>';
   itemOpts(it).forEach(op=>{
-    if(op.type==='chk') h+='<label class="ck"><input type="checkbox" '+(l.o[op.k]?'checked':'')+' onchange="setOpt(\''+l.id+'\',\''+op.k+'\',this.checked)"> '+esc(op.label)+'</label>';
+    if(op.type==='txt') h+='<input type="text" class="otxt" maxlength="40" placeholder="'+esc(op.label)+'" value="'+esc(l.o[op.k])+'" oninput="setOptTxt(\''+l.id+'\',\''+op.k+'\',this.value)">';
+    else if(op.type==='chk') h+='<label class="ck"><input type="checkbox" '+(l.o[op.k]?'checked':'')+' onchange="setOpt(\''+l.id+'\',\''+op.k+'\',this.checked)"> '+esc(op.label)+'</label>';
     else{const v=l.o[op.k];h+='<select class="'+(v===''?'blank':'')+'" title="'+esc(op.label)+'" onchange="setOpt(\''+l.id+'\',\''+op.k+'\',this.value)">'+(v===''?'<option value="">'+esc(op.label)+'…</option>':'')+optVals(op,l.o).map(x=>'<option '+(x===v?'selected':'')+'>'+esc(x)+'</option>').join('')+'</select>';}
   });
   if(false) h+='<a class="lk" href="'+it.link+'" target="_blank" rel="noopener" title="Abrir Perfiles para despiezar">→ Perfiles</a>';
@@ -341,7 +354,7 @@ function lineHtml(l){
   else h+='<span style="flex:1 1 140px"></span>';
   if(it.flag) h+='<span class="auto" title="La cantidad se ve en el QR de Perfiles">cantidad: revisar QR · pulsa el botón de arriba para quitarlo</span>';
   else if(!it.auto) h+='<button class="ib" title="Duplicar línea" onclick="dupLine(\''+l.id+'\')">⧉</button>';
-  if(it.auto) h+='<span class="auto" title="Va siempre con la moqueta">con moqueta</span>';
+  if(it.auto) h+='<span class="auto" title="Se añade solo">'+esc(it.rule.label)+'</span>';
   return h+'</div>';
 }
 function catHtml(c){
@@ -349,6 +362,7 @@ function catHtml(c){
   const cnt={};mine.forEach(l=>{cnt[l.item]=(cnt[l.item]||0)+(ITEM[l.item].measure?1:(+l.q||0));});
   let h='<div class="panel" id="cat_'+c.id+'" '+(c.id===activeTab?'':'style="display:none"')+'><h2>'+esc(c.name)+'<b>'+mine.length+' línea'+(mine.length===1?'':'s')+'</b></h2>';
   c.groups.forEach(g=>{
+    if(!g.items.some(it=>!it.hidden))return;
     if(g.title)h+='<div class="grp">'+esc(g.title)+'</div>';
     h+='<div class="chips">'+g.items.filter(it=>!it.hidden).map(it=>'<button class="chip'+(cnt[it.id]?' has':'')+'" onclick="addItem(\''+it.id+'\')">'+esc(it.name)+(cnt[it.id]&&!it.measure&&!it.flag?'<span class="bd">'+cnt[it.id]+'</span>':'')+'</button>').join('')+'</div>';
   });
@@ -486,7 +500,7 @@ function lineText(l){
   return parts.join(' · ');
 }
 function lineQty(l){const it=ITEM[l.item];if(it.auto)return '';if(it.flag)return 'ver QR';return it.measure?numTxt(l.q)+' '+it.measure.unit:String(numVal(l.q));}
-function validLine(l){const it=ITEM[l.item];if(it.auto)return hasValidMoq();if(it.flag)return true;const n=numVal(l.q);return n>0&&!!(it.measure||Number.isInteger(n));}
+function validLine(l){const it=ITEM[l.item];if(it.auto)return ruleValid(it.rule);if(it.flag)return true;const n=numVal(l.q);return n>0&&!!(it.measure||Number.isInteger(n));}
 function sheetModel(){
   const secs=[];
   CATS.forEach(c=>{
