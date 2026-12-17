@@ -228,12 +228,13 @@ const CARAS=sel('caras','Caras',['1 cara','2 caras']);
 const N=a=>a.map(n=>({name:n}));
 const COLOR_BN=sel('color','Color',['Blanco','Negro']);
 const CATS=[
- {id:'alu',name:'Aluminio Maxum',groups:[
+ {id:'alu',name:'Aluminio',groups:[
   {title:'Tochos',items:N(['Tocho 0.32','Tocho 1m','Tocho 2m'])},
   {title:'Tirantas',items:N(['Tiranta 3m','Tiranta 4m','Tiranta 5m'])},
   {title:'Postes',items:N(['Poste 1m','Poste 2m','Poste 3m','Poste 4m','Poste 5m'])},
   {title:'Mainel',items:N(['Mainel 0.32','Mainel 1m','Mainel 2m','Mainel 3m','Mainel 4m'])},
-  {title:'Otros',items:[{name:'Diagonales'},{name:'Perfil para tensar lona',flag:true,noLoc:true}]}]},
+  {title:'Otros',items:[{name:'Diagonales'},{name:'Perfil para tensar lona',flag:true,noLoc:true}]},
+  {title:'Octanorm',items:[{name:'Poste Octanorm 2,48 m'},{name:'Poste Octanorm 3 m'},{name:'Mainel Octanorm 1 m'},{name:'Mainel Octanorm 50 cm'},{name:'Mampara Octanorm 1 cara',opts:[COLOR_BN]}]}]},
  {id:'mob',name:'Mobiliario',noLoc:true,groups:[
   {title:'Mesas',items:N(['Mesa doble pequeña de madera con cristal','Mesa despacho','Mesa alta','Mesa alta con funda','Mesa redonda blanca','Mesa redonda haya','Mesa PVC','Mesa PVC con funda','Mesa baja blanca','Mesa baja cristal'])},
   {title:'Sillas y taburetes',items:N(['Silla blanca','Silla blanca con agujeros','Taburete de haya','Taburete negro'])},
