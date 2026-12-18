@@ -148,14 +148,16 @@ input:focus,select:focus{border-color:var(--accent);}
 #printSheet .ps-h{font-size:calc(13pt*var(--s));font-weight:700;letter-spacing:.05em;border-bottom:.6mm solid #000;padding-bottom:1mm;margin:0 0 .5mm;break-after:avoid;}
 #printSheet .pg{font-size:calc(9.5pt*var(--s));font-weight:700;letter-spacing:.06em;text-transform:uppercase;padding:calc(2mm*var(--s)) 1mm 0;break-after:avoid;}
 #printSheet .keep{break-inside:avoid;}
-#printSheet .pr{display:grid;grid-template-columns:7mm 18mm 1fr 50mm;gap:0 3mm;align-items:center;font-size:calc(11pt*var(--s));padding:calc(1.6mm*var(--s)) 1mm;border-bottom:.25mm solid #000;break-inside:avoid;}
-#printSheet.c2 .pr{grid-template-columns:7mm 15mm 1fr;}
-#printSheet.c3 .pr{grid-template-columns:6mm 13mm 1fr;gap:0 2mm;}
-#printSheet.c2 .pr .l,#printSheet.c3 .pr .l{grid-column:3;font-style:italic;font-size:.9em;}
+#printSheet .pr{display:grid;grid-template-columns:7mm 8mm 11mm 1fr 50mm;gap:0 3mm;align-items:center;font-size:calc(11pt*var(--s));padding:calc(1.6mm*var(--s)) 1mm;border-bottom:.25mm solid #000;break-inside:avoid;}
+#printSheet.c2 .pr{grid-template-columns:7mm 8mm 8mm 1fr;}
+#printSheet.c3 .pr{grid-template-columns:6mm 7mm 7mm 1fr;gap:0 2mm;}
+#printSheet.c2 .pr .l,#printSheet.c3 .pr .l{grid-column:4;font-style:italic;font-size:.9em;}
 #printSheet .pr .bx{display:inline-block;width:calc(4.6mm*var(--s));height:calc(4.6mm*var(--s));border:.4mm solid #000;text-align:center;line-height:calc(4.2mm*var(--s));font-size:calc(10pt*var(--s));font-weight:700;}
 #printSheet .pr .c{text-align:right;font-weight:700;font-size:1.08em;}
-#printSheet .pr .t img.pi{height:calc(6mm*var(--s));width:auto;vertical-align:middle;margin-right:2mm;}
-.ln .nm img.pi{height:30px;width:auto;vertical-align:middle;margin-right:8px;border-radius:3px;background:#fff;}
+#printSheet .pr .pic{display:flex;align-items:center;justify-content:center;}
+#printSheet .pr .pic img.pi{max-height:calc(6mm*var(--s));max-width:100%;width:auto;height:auto;}
+.ln .pic{flex:none;width:40px;height:32px;display:flex;align-items:center;justify-content:center;}
+.ln .pic img.pi{max-width:40px;max-height:32px;border-radius:3px;background:#fff;}
 @media print{
  @page{size:A4 portrait;margin:0;}
  html,body{background:#fff !important;color:#000 !important;padding:0 !important;margin:0 !important;}
@@ -352,11 +354,12 @@ function lineHtml(l){
   const bad=!it.auto&&!validLine(l)&&numVal(l.q)!==0;
   let h='<div class="ln'+(bad?' miss':'')+(!it.auto&&numVal(l.q)===0?' off':'')+(l.ok?' okd':'')+'" data-l="'+l.id+'">';
   h+='<label class="ok" title="Chequeado"><input type="checkbox" '+(l.ok?'checked':'')+' onchange="setOk(\''+l.id+'\',this.checked)"></label>';
+  h+='<span class="pic">'+(it.img?'<img class="pi" src="'+it.img+'" alt="">':'')+'</span>';
   if(it.auto) h+='';
   else if(it.flag) h+='<div class="q"><span class="u" style="margin:0 6px">marcado</span></div>';
   else if(m) h+='<div class="q"><input type="text" inputmode="decimal" maxlength="9" value="'+esc(qv)+'" placeholder="'+esc(m.label)+'" oninput="setQ(\''+l.id+'\',this.value)"><span class="u">'+esc(m.unit)+'</span></div>';
   else h+='<div class="q"><button onclick="qtyStep(\''+l.id+'\',-1)">−</button><input type="number" min="0" max="99999" step="1" value="'+esc(qv)+'" oninput="setQ(\''+l.id+'\',this.value)"><button onclick="qtyStep(\''+l.id+'\',1)">+</button></div>';
-  h+='<div class="nm">'+(it.img?'<img class="pi" src="'+it.img+'" alt="">':'')+esc(it.name)+(CATS.find(c=>c.id===it.cat).showGrp?'<small>'+esc(it.grp)+'</small>':'')+'</div>';
+  h+='<div class="nm">'+esc(it.name)+(CATS.find(c=>c.id===it.cat).showGrp?'<small>'+esc(it.grp)+'</small>':'')+'</div>';
   itemOpts(it).forEach(op=>{
     if(op.type==='txt') h+='<input type="text" class="otxt" maxlength="'+op.max+'" placeholder="'+esc(op.label)+'" value="'+esc(l.o[op.k])+'" oninput="setOptTxt(\''+l.id+'\',\''+op.k+'\',this.value)">';
     else if(op.type==='chk') h+='<label class="ck"><input type="checkbox" '+(l.o[op.k]?'checked':'')+' onchange="setOpt(\''+l.id+'\',\''+op.k+'\',this.checked)"> '+esc(op.label)+'</label>';
@@ -538,7 +541,7 @@ function renderPrintSheet(){
   sheetModel().forEach(s=>{const sec=mk('div','ps-sec');let pend=[mk('div','ps-h',s.name.toUpperCase())];
     let lg=null;
     s.lines.forEach(l=>{if(l.grp&&l.grp!==lg)pend.push(mk('div','pg',l.grp));lg=l.grp;
-      const r=mk('div','pr');r.appendChild(mk('span','bx',l.ok?'✓':''));r.appendChild(mk('span','c',l.q));const tt=mk('span','t');if(l.img){const im=document.createElement('img');im.src=l.img;im.className='pi';tt.appendChild(im);}tt.appendChild(document.createTextNode(l.t));r.appendChild(tt);if(l.loc)r.appendChild(mk('span','l',l.loc));
+      const r=mk('div','pr');r.appendChild(mk('span','bx',l.ok?'✓':''));r.appendChild(mk('span','c',l.q));const pc=mk('span','pic');if(l.img){const im=document.createElement('img');im.src=l.img;im.className='pi';pc.appendChild(im);}r.insertBefore(pc,r.children[1]);r.appendChild(mk('span','t',l.t));if(l.loc)r.appendChild(mk('span','l',l.loc));
       if(pend.length){const k=mk('div','keep');pend.forEach(e=>k.appendChild(e));k.appendChild(r);sec.appendChild(k);pend=[];}else sec.appendChild(r);});
     body.appendChild(sec);});
   root.appendChild(body);
@@ -620,8 +623,8 @@ function buildPdf(){
       sec.lines.forEach(l=>{
         if(l.grp&&l.grp!==lg){place(6.5*s+lh+pad);if(draw)txt(l.grp.toUpperCase(),x0()+1,y+4.2*s,9*s,true);y+=6.5*s;}lg=l.grp;
         const wide=cols===1;
-        const iH=l.img?6*s:0,iW=l.img?iH*l.imgR+1.5:0;
-        const nameW=(wide?80:colW-nOff)-iW;
+        const iMaxW=(c3?5.5:7)*s;let iH=l.img?6*s:0,iWd=l.img?iH*l.imgR:0;if(iWd>iMaxW){iH=iH*iMaxW/iWd;iWd=iMaxW;}
+        const nameW=wide?80:colW-nOff;
         doc.setFont('helvetica','normal');doc.setFontSize(f);
         const tl=doc.splitTextToSize(l.t,nameW);
         let ll=[];
@@ -634,10 +637,10 @@ function buildPdf(){
         if(l.ok){doc.setLineWidth(.6);const bx=xb+.4,by=y+(h-bs)/2,k=bs/4.6;doc.line(bx+.9*k,by+2.4*k,bx+2*k,by+3.6*k);doc.line(bx+2*k,by+3.6*k,bx+3.8*k,by+1*k);}
         const base=y+(h-n*lh)/2+lh*0.78;
         txt(l.q,xb+(wide?23:qE),base,f*1.08,true,{align:'right'});
-        if(l.img)doc.addImage(l.img,'JPEG',xb+(wide?28:nX),y+(h-iH)/2,iH*l.imgR,iH);
-        tl.forEach((t,i)=>txt(t,xb+(wide?28:nX)+iW,base+i*lh,f,false));
+        if(l.img)doc.addImage(l.img,'JPEG',xb+.4+bs+1.8+(iMaxW-iWd)/2,y+(h-iH)/2,iWd,iH);
+        tl.forEach((t,i)=>txt(t,xb+(wide?28:nX),base+i*lh,f,false));
         if(wide)ll.forEach((t,i)=>txt(t,xb+112-0,base+i*lh,f*0.92,false,null,true));
-        else ll.forEach((t,i)=>txt(t,xb+nX+iW,base+(tl.length+i)*lh,f*0.92,false,null,true));
+        else ll.forEach((t,i)=>txt(t,xb+nX,base+(tl.length+i)*lh,f*0.92,false,null,true));
         y+=h;doc.setLineWidth(.25);doc.line(xb,y,xb+colW,y);
       });
       y+=5*s;
