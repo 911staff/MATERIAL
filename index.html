@@ -235,6 +235,7 @@ const CATS=[
   {title:'Mainel',items:N(['Mainel 0.32','Mainel 1m','Mainel 2m','Mainel 3m','Mainel 4m'])},
   {title:'Otros',items:[{name:'Diagonales'},{name:'Perfil para tensar lona',flag:true,noLoc:true}]},
   {title:'Octanorm',items:[{name:'Poste Octanorm 2,48 m'},{name:'Poste Octanorm 3 m'},{name:'Mainel Octanorm 1 m'},{name:'Mainel Octanorm 50 cm'},{name:'Patas regulables poste Octanorm'},{name:'Mampara Octanorm 1 cara',opts:[COLOR_BN]}]}]},
+ {id:'tru',name:'Truss',groups:[{items:N(['Barra 50 cm','Barra 1m','Barra 2m','Barra 3m','Cubo truss','Eslingas'])}]},
  {id:'mob',name:'Mobiliario',noLoc:true,groups:[
   {title:'Mesas',items:N(['Mesa doble pequeña de madera con cristal','Mesa despacho','Mesa alta','Mesa alta con funda','Mesa redonda blanca','Mesa redonda haya','Mesa PVC','Mesa PVC con funda','Mesa baja blanca','Mesa baja cristal'])},
   {title:'Sillas y taburetes',items:N(['Silla blanca','Silla blanca con agujeros','Taburete de haya','Taburete negro'])},
@@ -278,7 +279,9 @@ const AUTO_RULES=[
  {label:'con moqueta',by:['moq_moqueta'],add:['moq_fleje','moq_cinta']},
  {label:'con melaminas',by:['mam_melaminas_16mm'],add:['her_atornillador','her_pilas_y_tornillos_chapas_de_melamina']},
  {label:'con lonas tensadas',by:['imp_lonas_tensadas'],add:['imp_carro_con_tuercas']},
- {label:'con cartón pluma',by:['imp_carton_pluma_ecovinilo'],add:['imp_cinta_carrocero_moqueta']}];
+ {label:'con cartón pluma',by:['imp_carton_pluma_ecovinilo'],add:['imp_cinta_carrocero_moqueta']},
+ // Martillo es un material normal: se añade 1 solo si no hay ya uno, y solo se quita el añadido automáticamente
+ {label:'con truss',q:1,by:['tru_barra_50_cm','tru_barra_1m','tru_barra_2m','tru_barra_3m','tru_cubo_truss','tru_eslingas'],add:['her_martillo']}];
 AUTO_RULES.forEach(r=>r.add.forEach(id=>{if(!ITEM[id])throw new Error('auto item '+id);ITEM[id].rule=r;}));
 
 // ===================== ESTADO =====================
@@ -303,8 +306,8 @@ function applyState(str){
 function syncAuto(){
   AUTO_RULES.forEach(r=>{
     if(live().some(l=>r.by.includes(l.item))){
-      r.add.forEach(id=>{ if(!live().some(l=>l.item===id)) lines.push({id:lid(),item:id,q:'',o:{},loc:'',auto:true}); });
-    } else lines=lines.filter(l=>!r.add.includes(l.item));
+      r.add.forEach(id=>{ if(!live().some(l=>l.item===id)) lines.push({id:lid(),item:id,q:r.q!=null?r.q:'',o:r.q!=null?defOpts(ITEM[id]):{},loc:'',auto:true}); });
+    } else lines=lines.filter(l=>!(r.add.includes(l.item)&&(l.auto||ITEM[l.item].auto)));
   });
 }
 const ruleValid=r=>live().some(l=>r.by.includes(l.item)&&validLine(l));
